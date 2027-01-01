@@ -112,6 +112,7 @@ def place():
     keepout(b, -0.65, 2.3, 19.65, 3.45)
     for i in range(19):
         keepout(b, i + 0.45, -2.4, i + 0.55, 2.3)
+    keepout(b, 10.2, -5.6, 12.8, -3.0)  # 切り欠きの周り
     # 基板の端
     e = 0.4
     for a in ((-0.65, TOP, -0.65 + e, -4.5), (-0.65, TOP, RIGHT, TOP + e), (RIGHT - e, TOP, RIGHT, STEP),

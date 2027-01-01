@@ -15,3 +15,5 @@ docker run --rm --network none -e HOME=/tmp -v "$PWD/build:/w" -w /w eclipse-tem
 [ -f build/board.ses ] || { tail -20 build/route.log; exit 1; }
 ./kicad.sh python3 tools/gen_pcb.py finish
 ./kicad.sh kicad-cli pcb drc --severity-all --schematic-parity -o build/drc.rpt pc-power-card.kicad_pcb
+# エラーがあれば失敗にする（警告は build/drc.rpt を見る）
+./kicad.sh kicad-cli pcb drc --severity-error --schematic-parity --exit-code-violations -o build/drc-errors.rpt pc-power-card.kicad_pcb
