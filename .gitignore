@@ -1,0 +1,4 @@
+# 秘密情報（Wi-Fi、Tailscale、画面のパスワード）
+secrets.yaml
+# ESPHomeのビルド結果（秘密情報が埋め込まれる）
+.esphome/
