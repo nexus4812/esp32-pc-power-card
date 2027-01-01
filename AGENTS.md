@@ -25,5 +25,6 @@
 ## ハードウェア
 
 - 回路は`hardware/tools/gen_schematic.py`を直して生成する。`.kicad_sch`を直接編集しない
-- 変更したらERCを通し、`hardware/DESIGN.md`も合わせて直す
+- 部品の配置は`hardware/tools/gen_pcb.py`を直し、`hardware/route.sh`で配線し直す
+- 変更したらERCとDRCを通し、`hardware/DESIGN.md`も合わせて直す
 - PCIE-Switchにはライセンスの記載がない。回路図やコードをコピーせず、考え方だけを参考にする

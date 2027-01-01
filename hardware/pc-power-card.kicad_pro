@@ -1,1 +1,13 @@
-{"meta":{"filename":"pc-power-card.kicad_pro","version":3}}
+{
+ "board": {
+  "design_settings": {
+   "rules": {
+    "min_copper_edge_clearance": 0.4
+   }
+  }
+ },
+ "meta": {
+  "filename": "pc-power-card.kicad_pro",
+  "version": 3
+ }
+}

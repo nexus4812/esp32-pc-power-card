@@ -71,7 +71,12 @@ def box(name, left, right, w=10.16):
 
 
 IO, PI, PO, PA, IN, OC = "bidirectional", "power_in", "power_out", "passive", "input", "open_collector"
+# 標準のPCIe記号は12Vのピンが内部でつながっているため、全ピンを独立させた記号を使う
+SLOT_A = "PRSNT1# +12V +12V GND TCK TDI TDO TMS +3.3V +3.3V PERST# GND REFCLK+ REFCLK- GND PERp0 PERn0 GND".split()
+SLOT_B = "+12V +12V +12V GND SMCLK SMDAT GND +3.3V TRST# 3.3Vaux WAKE# RSVD GND PETp0 PETn0 GND PRSNT2# GND".split()
 CUSTOM = {
+    "PCIE_X1": box("PCIE_X1", [(f"A{i+1}", n, PA) for i, n in enumerate(SLOT_A)],
+                   [(f"B{i+1}", n, PA) for i, n in enumerate(SLOT_B)], 15.24),
     "XIAO_ESP32S3": box("XIAO_ESP32S3",
         [("1", "D0/GPIO1", IO), ("2", "D1/GPIO2", IO), ("3", "D2/GPIO3", IO), ("4", "D3/GPIO4", IO),
          ("5", "D4/GPIO5", IO), ("6", "D5/GPIO6", IO), ("7", "D6/GPIO43", IO)],
@@ -105,7 +110,7 @@ def two(ref, kind, val, lcsc, x, y, a, b, fp=None):
 
 
 # PCIeスロット
-add("J1", "Connector:Bus_PCI_Express_x1", "PCIe x1", "Connector_PCBEdge:BUS_PCIexpress_x1", "", 60, 90,
+add("J1", NAME + ":PCIE_X1", "PCIe x1", "Connector_PCBEdge:BUS_PCIexpress_x1", "", 60, 90,
     {"B10": "SLOT_3V3AUX", "B8": "SLOT_3V3", "A9": "SLOT_3V3", "A10": "SLOT_3V3", "GND": "GND"})
 # 電源: スロット -> JP1 -> 電流制限 -> 大容量コンデンサ -> 逆流防止 -> XIAO
 add("JP1", "Connector_Generic:Conn_01x02", "AUX enable", HDR % 2, "", 125, 40, {"1": "SLOT_3V3AUX", "2": "AUX_IN"})
@@ -177,14 +182,12 @@ def build():
         side = lib_id in ("Device:R", "Device:C", "Device:C_Polarized")
         rx, ry = (x + 2.54, y - 1.27) if side else (x, y - max(ys) - 6.35)
         vx, vy = (x + 2.54, y + 1.27) if side else (x, y - max(ys) - 3.81)
-        if ref == "J1":
-            ry, vy = ry - 12.7, vy - 12.7
         just = "(justify left)" if side else ""
         prop = lambda k, v, px, py, h: (f'(property {q(k)} {q(v)} (at {px:.2f} {py:.2f} 0) (effects (font (size 1.27 1.27))'
                                         f' {just} {"(hide yes)" if h else ""}))')
         body.append(
             f'(symbol (lib_id {q(lib_id)}) (at {x:.2f} {y:.2f} 0) (unit 1) (exclude_from_sim no)'
-            f' (in_bom {"no" if hide or ref.startswith("TP") else "yes"}) (on_board {"no" if hide else "yes"}) (dnp no) (uuid {q(uid(ref))})'
+            f' (in_bom {"no" if hide or ref.startswith("TP") or ref == "J1" else "yes"}) (on_board {"no" if hide else "yes"}) (dnp no) (uuid {q(uid(ref))})'
             + prop("Reference", ref, rx, ry, hide) + prop("Value", val, vx, vy, hide)
             + prop("Footprint", fp, x, y, True) + prop("Datasheet", "", x, y, True)
             + (prop("LCSC", lcsc, x, y, True) if lcsc else "")

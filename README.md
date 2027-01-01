@@ -3,7 +3,7 @@
 OSが固まっていても、外出先から自宅PCをON / 強制OFF / リセットするためのカード。
 背景、決定事項、今後の工程は [docs/HANDOFF.md](docs/HANDOFF.md)、AIエージェント向けの決まりは [AGENTS.md](AGENTS.md) を参照。
 
-**状態**: ファームウェアはコンパイルまで確認済み。実機では未確認。基板は回路図まで完成、配線は未着手。
+**状態**: ファームウェアはコンパイルまで確認済み。実機では未確認。基板は初版の設計まで完了、未発注。
 
 ## ビルド
 
@@ -41,6 +41,7 @@ Digest認証が必要。URLはESPHome 2026.12.3のソースで確認したもの
 
 ```sh
 cd hardware
-./kicad.sh python3 tools/gen_schematic.py
 ./kicad.sh kicad-cli sch erc --severity-all -o build/erc.rpt pc-power-card.kicad_sch
+./kicad.sh kicad-cli pcb drc --severity-all --schematic-parity -o build/drc.rpt pc-power-card.kicad_pcb
+./route.sh   # 回路や配置を変えたときだけ。生成から自動配線までやり直す
 ```
