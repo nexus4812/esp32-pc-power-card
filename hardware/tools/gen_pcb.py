@@ -16,21 +16,22 @@ pt = lambda x, y: pcbnew.VECTOR2I(mm(OX + x), mm(OY + y))
 
 RIGHT, TOP, STEP = 49.6, -46.8, -10.2   # STEP: スロットの外側に張り出す部分の下端
 
-# 金具用の部分。PCIe CEM 4.0の66図（ロープロファイル）による。
+# 金具用の部分。PCIe CEM 4.0の61図（標準）と66図（ロープロファイル）による。下の穴は共通。
 # 図の基準: X = 切り欠きの中心(x=11.5)、W = 端子の下端(y=3.45)
 LEFT = 11.5 - 57.15            # カードの左端
 HOLE_X = 11.5 - 49.65
 HOOK_BOTTOM = 3.45 - 4.5       # 68.90 - 64.40
 HOLE_Y1 = HOOK_BOTTOM - 4.85
-HOLE_Y2 = HOLE_Y1 - 53.90
+HOLE_Y2 = HOLE_Y1 - 53.90      # ロープロファイルカード用の金具
+HOLE_Y3 = HOLE_Y1 - 85.40      # 標準の金具
 HOOK_R = LEFT + 15.0
 GAP_Y = HOOK_BOTTOM - 8.25     # 金具部分と端子の間の下端
-ARM_TOP = HOLE_Y2 - 5.25       # 上限は 3.45 - 68.90 = -65.45
+ARM_TOP = HOLE_Y3 - 5.2        # 全体の高さを100mm以内にする
 OUTLINE = [(-0.65, -4.95), (-0.65, GAP_Y), (HOOK_R, GAP_Y), (HOOK_R, HOOK_BOTTOM), (LEFT, HOOK_BOTTOM), (LEFT, ARM_TOP),
-           (HOOK_R, ARM_TOP), (HOOK_R, TOP), (RIGHT, TOP), (RIGHT, STEP), (19.65, STEP), (19.65, -4.95)]
+           (HOOK_R, ARM_TOP), (HOOK_R, TOP - 12), (HOOK_R + 12, TOP), (RIGHT, TOP), (RIGHT, STEP), (19.65, STEP), (19.65, -4.95)]
 
 PLACE = {  # ref: (x, y, 回転)
-    "H1": (HOLE_X, HOLE_Y1, 0), "H2": (HOLE_X, HOLE_Y2, 0),
+    "H1": (HOLE_X, HOLE_Y1, 0), "H2": (HOLE_X, HOLE_Y2, 0), "H3": (HOLE_X, HOLE_Y3, 0),
     "J1": (0, 0, 0), "U1": (9.5, -35.5, 0),
     "R10": (2, -13, 90), "R11": (4.2, -13, 90), "C7": (6.4, -13, 90),
     "JP1": (9.2, -10.5, 180), "C1": (12, -12, 90), "C2": (14.1, -12, 90),
@@ -108,7 +109,7 @@ def place():
             if (ref, p.GetNumber()) in nets:
                 p.SetNet(objs[nets[ref, p.GetNumber()]])
         f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); f.Reference().SetTextThickness(mm(0.13))
-        if ref[:2] in ("TP", "J1", "J2", "J3", "U1", "H1", "H2"):
+        if ref[:2] in ("TP", "J1", "J2", "J3", "U1", "H1", "H2", "H3"):
             f.Reference().SetVisible(False)
         if r == 90 and ref[0] in "RC":
             f.Reference().SetPosition(pt(x, y - 2.1)); f.Reference().SetTextAngle(pcbnew.EDA_ANGLE(0, pcbnew.DEGREES_T))
@@ -145,8 +146,8 @@ def place():
     for ref, t in (("TP1", "AUX"), ("TP2", "BULK"), ("TP3", "3V3"), ("TP4", "USB"), ("TP5", "SLOT"), ("TP6", "GND")):
         text(b, t, PLACE[ref][0], PLACE[ref][1] - 1.6, 0.8)
     text(b, "USB", 9.5, -44.9, 0.8)
-    text(b, "PC Power Card v0.2", 34, -22, 1.2, 0, pcbnew.B_SilkS)
-    b.GetTitleBlock().SetTitle("PC Power Card"); b.GetTitleBlock().SetRevision("0.2")
+    text(b, "PC Power Card v0.3", 34, -22, 1.2, 0, pcbnew.B_SilkS)
+    b.GetTitleBlock().SetTitle("PC Power Card"); b.GetTitleBlock().SetRevision("0.3")
     b.Save("build/placed.kicad_pcb")
     b = pcbnew.LoadBoard("build/placed.kicad_pcb")
     print("dsn:", pcbnew.ExportSpecctraDSN(b, "build/board.dsn"))

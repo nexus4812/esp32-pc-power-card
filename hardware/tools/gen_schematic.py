@@ -152,7 +152,7 @@ for ref, val, y in (("J2", "To PANEL1", 110), ("J3", "From case buttons", 145)):
 for i, n in enumerate(("SLOT_3V3AUX", "AUX_BULK", "3V3", "USB_5V", "SLOT_3V3", "GND")):
     add(f"TP{i+1}", "Connector:TestPoint", n, TP, "", 130 + i * 22, 210, {"1": n})
 # 金具用のねじ穴。電気的にはどこにもつながない
-for i in range(2):
+for i in range(3):
     add(f"H{i+1}", "Mechanical:MountingHole", "Bracket", "MountingHole:MountingHole_3.2mm_M3", "", 285 + i * 25, 235, {})
 for i, n in enumerate(("SLOT_3V3AUX", "SLOT_3V3", "AUX_IN", "GND")):
     add(f"#FLG0{i+1}", "power:PWR_FLAG", "PWR_FLAG", "", "", 275 + i * 25, 210, {"1": n})
@@ -214,7 +214,7 @@ def build():
     for i, (x, y, t) in enumerate(TEXTS):
         body.append(f'(text {q(t)} (exclude_from_sim no) (at {x} {y} 0) (effects (font (size 2 2)) (justify left)) (uuid {q(uid("t%d" % i))}))')
     return (f'(kicad_sch (version 20250114) (generator "gen_schematic") (generator_version "1") (uuid {q(ROOT)}) (paper "A3")'
-            f'(title_block (title "PC Power Card") (rev "0.2"))\n(lib_symbols {" ".join(map(dump, libs.values()))})\n'
+            f'(title_block (title "PC Power Card") (rev "0.3"))\n(lib_symbols {" ".join(map(dump, libs.values()))})\n'
             + "\n".join(body) + '\n(sheet_instances (path "/" (page "1"))))\n')
 
 
