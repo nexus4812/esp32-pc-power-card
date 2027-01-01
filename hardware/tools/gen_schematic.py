@@ -151,6 +151,9 @@ for ref, val, y in (("J2", "To PANEL1", 110), ("J3", "From case buttons", 145)):
 # 測定用の端子
 for i, n in enumerate(("SLOT_3V3AUX", "AUX_BULK", "3V3", "USB_5V", "SLOT_3V3", "GND")):
     add(f"TP{i+1}", "Connector:TestPoint", n, TP, "", 130 + i * 22, 210, {"1": n})
+# 金具用のねじ穴。電気的にはどこにもつながない
+for i in range(2):
+    add(f"H{i+1}", "Mechanical:MountingHole", "Bracket", "MountingHole:MountingHole_3.2mm_M3", "", 285 + i * 25, 235, {})
 for i, n in enumerate(("SLOT_3V3AUX", "SLOT_3V3", "AUX_IN", "GND")):
     add(f"#FLG0{i+1}", "power:PWR_FLAG", "PWR_FLAG", "", "", 275 + i * 25, 210, {"1": n})
 
@@ -177,7 +180,7 @@ def build():
         pins = list(pins_of(sym))
         known = {p[0] for p in pins} | {p[1] for p in pins}
         assert set(nets) <= known, (ref, set(nets) - known)
-        ys = [p[3] for p in pins]
+        ys = [p[3] for p in pins] or [0]
         hide = ref.startswith("#")
         side = lib_id in ("Device:R", "Device:C", "Device:C_Polarized")
         rx, ry = (x + 2.54, y - 1.27) if side else (x, y - max(ys) - 6.35)
@@ -187,7 +190,7 @@ def build():
                                         f' {just} {"(hide yes)" if h else ""}))')
         body.append(
             f'(symbol (lib_id {q(lib_id)}) (at {x:.2f} {y:.2f} 0) (unit 1) (exclude_from_sim no)'
-            f' (in_bom {"no" if hide or ref.startswith("TP") or ref == "J1" else "yes"}) (on_board {"no" if hide else "yes"}) (dnp no) (uuid {q(uid(ref))})'
+            f' (in_bom {"no" if hide or ref.startswith("TP") or ref[0] == "H" or ref == "J1" else "yes"}) (on_board {"no" if hide else "yes"}) (dnp no) (uuid {q(uid(ref))})'
             + prop("Reference", ref, rx, ry, hide) + prop("Value", val, vx, vy, hide)
             + prop("Footprint", fp, x, y, True) + prop("Datasheet", "", x, y, True)
             + (prop("LCSC", lcsc, x, y, True) if lcsc else "")
@@ -211,7 +214,7 @@ def build():
     for i, (x, y, t) in enumerate(TEXTS):
         body.append(f'(text {q(t)} (exclude_from_sim no) (at {x} {y} 0) (effects (font (size 2 2)) (justify left)) (uuid {q(uid("t%d" % i))}))')
     return (f'(kicad_sch (version 20250114) (generator "gen_schematic") (generator_version "1") (uuid {q(ROOT)}) (paper "A3")'
-            f'(title_block (title "PC Power Card") (rev "0.1"))\n(lib_symbols {" ".join(map(dump, libs.values()))})\n'
+            f'(title_block (title "PC Power Card") (rev "0.2"))\n(lib_symbols {" ".join(map(dump, libs.values()))})\n'
             + "\n".join(body) + '\n(sheet_instances (path "/" (page "1"))))\n')
 
 

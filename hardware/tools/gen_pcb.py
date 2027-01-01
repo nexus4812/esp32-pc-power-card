@@ -16,7 +16,21 @@ pt = lambda x, y: pcbnew.VECTOR2I(mm(OX + x), mm(OY + y))
 
 RIGHT, TOP, STEP = 49.6, -46.8, -10.2   # STEP: スロットの外側に張り出す部分の下端
 
+# 金具用の部分。PCIe CEM 4.0の66図（ロープロファイル）による。
+# 図の基準: X = 切り欠きの中心(x=11.5)、W = 端子の下端(y=3.45)
+LEFT = 11.5 - 57.15            # カードの左端
+HOLE_X = 11.5 - 49.65
+HOOK_BOTTOM = 3.45 - 4.5       # 68.90 - 64.40
+HOLE_Y1 = HOOK_BOTTOM - 4.85
+HOLE_Y2 = HOLE_Y1 - 53.90
+HOOK_R = LEFT + 15.0
+GAP_Y = HOOK_BOTTOM - 8.25     # 金具部分と端子の間の下端
+ARM_TOP = HOLE_Y2 - 5.25       # 上限は 3.45 - 68.90 = -65.45
+OUTLINE = [(-0.65, -4.95), (-0.65, GAP_Y), (HOOK_R, GAP_Y), (HOOK_R, HOOK_BOTTOM), (LEFT, HOOK_BOTTOM), (LEFT, ARM_TOP),
+           (HOOK_R, ARM_TOP), (HOOK_R, TOP), (RIGHT, TOP), (RIGHT, STEP), (19.65, STEP), (19.65, -4.95)]
+
 PLACE = {  # ref: (x, y, 回転)
+    "H1": (HOLE_X, HOLE_Y1, 0), "H2": (HOLE_X, HOLE_Y2, 0),
     "J1": (0, 0, 0), "U1": (9.5, -35.5, 0),
     "R10": (2, -13, 90), "R11": (4.2, -13, 90), "C7": (6.4, -13, 90),
     "JP1": (9.2, -10.5, 180), "C1": (12, -12, 90), "C2": (14.1, -12, 90),
@@ -56,11 +70,12 @@ def text(b, t, x, y, size=0.8, rot=0, layer=pcbnew.F_SilkS):
     s.SetTextAngle(pcbnew.EDA_ANGLE(rot, pcbnew.DEGREES_T)); b.Add(s)
 
 
-def keepout(b, x1, y1, x2, y2, tracks=True):
+def keepout(b, x1, y1, x2, y2, tracks=True, fill=True, name=""):
     z = pcbnew.ZONE(b)
+    z.SetZoneName(name)
     z.SetIsRuleArea(True)
     z.SetDoNotAllowTracks(tracks); z.SetDoNotAllowVias(True)
-    z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False); z.SetDoNotAllowZoneFills(False)
+    z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False); z.SetDoNotAllowZoneFills(not fill)
     ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu); z.SetLayerSet(ls)
     o = z.Outline(); o.NewOutline()
     for x, y in ((x1, y1), (x2, y1), (x2, y2), (x1, y2)):
@@ -93,7 +108,7 @@ def place():
             if (ref, p.GetNumber()) in nets:
                 p.SetNet(objs[nets[ref, p.GetNumber()]])
         f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); f.Reference().SetTextThickness(mm(0.13))
-        if ref[:2] in ("TP", "J1", "J2", "J3", "U1"):
+        if ref[:2] in ("TP", "J1", "J2", "J3", "U1", "H1", "H2"):
             f.Reference().SetVisible(False)
         if r == 90 and ref[0] in "RC":
             f.Reference().SetPosition(pt(x, y - 2.1)); f.Reference().SetTextAngle(pcbnew.EDA_ANGLE(0, pcbnew.DEGREES_T))
@@ -104,9 +119,8 @@ def place():
                 p.SetLocalSolderMaskMargin(mm(0.16))
         b.Add(f)
     # 外形。スロットに入る部分の外形はJ1のフットプリントが持つ
-    for a in ((-0.65, -4.95, -0.65, TOP), (-0.65, TOP, RIGHT, TOP), (RIGHT, TOP, RIGHT, STEP),
-              (RIGHT, STEP, 19.65, STEP), (19.65, STEP, 19.65, -4.95)):
-        line(b, *a)
+    for p, n in zip(OUTLINE, OUTLINE[1:]):
+        line(b, *p, *n)
     # スロットに入る部分: ビアは禁止。配線は端子から真上に出すだけにする
     keepout(b, -0.65, -4.5, 19.65, 3.45, tracks=False)
     keepout(b, -0.65, 2.3, 19.65, 3.45)
@@ -115,7 +129,12 @@ def place():
     keepout(b, 10.2, -5.6, 12.8, -3.0)  # 切り欠きの周り
     # 基板の端
     e = 0.4
-    for a in ((-0.65, TOP, -0.65 + e, -4.5), (-0.65, TOP, RIGHT, TOP + e), (RIGHT - e, TOP, RIGHT, STEP),
+    # 金具が触れる所には銅を置かない
+    keepout(b, LEFT, HOLE_Y1 - 5.3, HOOK_R, HOOK_BOTTOM, fill=False)
+    keepout(b, LEFT, ARM_TOP, HOOK_R, HOLE_Y2 + 5.3, fill=False)
+    # 配線は部品のある側だけで行う（自動配線のときだけ使い、finishで消す）
+    keepout(b, LEFT, HOLE_Y2 + 5.3, -0.65 + e, HOLE_Y1 - 5.3, name="route-only")
+    for a in ((-0.65, GAP_Y - e, -0.65 + e, -4.5), (-0.65, TOP, RIGHT, TOP + e), (RIGHT - e, TOP, RIGHT, STEP),
               (19.65 - e, STEP - e, RIGHT, STEP), (19.65 - e, STEP, 19.65, -4.5)):
         keepout(b, *a)
     for ref, t in (("J2", "MB"), ("J3", "CASE")):
@@ -126,8 +145,8 @@ def place():
     for ref, t in (("TP1", "AUX"), ("TP2", "BULK"), ("TP3", "3V3"), ("TP4", "USB"), ("TP5", "SLOT"), ("TP6", "GND")):
         text(b, t, PLACE[ref][0], PLACE[ref][1] - 1.6, 0.8)
     text(b, "USB", 9.5, -44.9, 0.8)
-    text(b, "PC Power Card v0.1", 34, -22, 1.2, 0, pcbnew.B_SilkS)
-    b.GetTitleBlock().SetTitle("PC Power Card"); b.GetTitleBlock().SetRevision("0.1")
+    text(b, "PC Power Card v0.2", 34, -22, 1.2, 0, pcbnew.B_SilkS)
+    b.GetTitleBlock().SetTitle("PC Power Card"); b.GetTitleBlock().SetRevision("0.2")
     b.Save("build/placed.kicad_pcb")
     b = pcbnew.LoadBoard("build/placed.kicad_pcb")
     print("dsn:", pcbnew.ExportSpecctraDSN(b, "build/board.dsn"))
@@ -146,10 +165,11 @@ def stitch(b, gnd):
     """空いている場所に、表裏のGNDをつなぐビアを置く。"""
     gap, n = mm(0.35 + 0.3), 0
     items = [p for f in b.GetFootprints() for p in f.Pads()] + list(b.GetTracks())
-    x = 1.5
+    x = LEFT + 1.65
     while x < RIGHT - 1:
-        y = TOP + 1.5
-        while y < (STEP - 1 if x > 18.5 else -5.5):
+        arm = x < HOOK_R - 1
+        y = HOLE_Y2 + 6.5 if arm else TOP + 1.5
+        while y < (HOLE_Y1 - 6 if arm else GAP_Y - 1 if x < 0.5 else STEP - 1 if x > 18.5 else -5.5):
             p = pt(x, y)
             box = pcbnew.BOX2I(pcbnew.VECTOR2I(p.x - gap, p.y - gap), pcbnew.VECTOR2I(2 * gap, 2 * gap))
             if not any(i.HitTest(box, False, 0) for i in items):
@@ -163,13 +183,16 @@ def stitch(b, gnd):
 def finish():
     b = pcbnew.LoadBoard("build/placed.kicad_pcb")
     assert pcbnew.ImportSpecctraSES(b, "build/board.ses")
+    for z in [z for z in b.Zones() if z.GetZoneName() == "route-only"]:
+        b.Delete(z)
     gnd = b.FindNet("GND")
     for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
         z = pcbnew.ZONE(b)
         z.SetLayer(layer); z.SetNet(gnd); z.SetLocalClearance(mm(0.25)); z.SetMinThickness(mm(0.25))
         z.SetThermalReliefGap(mm(0.3)); z.SetThermalReliefSpokeWidth(mm(0.4))
         o = z.Outline(); o.NewOutline()
-        for x, y in ((-0.15, -3.2), (-0.15, TOP + .5), (RIGHT - .5, TOP + .5), (RIGHT - .5, STEP - .5), (19.15, STEP - .5), (19.15, -3.2)):
+        for x, y in ((-0.15, -3.2), (-0.15, GAP_Y - .5), (HOOK_R + .5, GAP_Y - .5), (HOOK_R + .5, HOOK_BOTTOM - .5),
+                     (LEFT + .5, HOOK_BOTTOM - .5), (LEFT + .5, ARM_TOP + .5), (HOOK_R - .5, ARM_TOP + .5), (HOOK_R - .5, TOP + .5), (RIGHT - .5, TOP + .5), (RIGHT - .5, STEP - .5), (19.15, STEP - .5), (19.15, -3.2)):
             o.Append(pt(x, y))
         b.Add(z)
     print("stitching vias:", stitch(b, gnd))
